@@ -1,0 +1,91 @@
+# oai-em's settings that aren't environment variables in docker-compose.yaml: the subscribers' home PLMN and the
+# quality profiles TEP offers (the CAMARA QoS Profiles API lists them; Quality-On-Demand sessions name one).
+# ${VARIABLES} come from .env; scripts/configure.sh renders this file to config/oai-em.yaml, which oai-em imports.
+#
+# KEEP IN STEP with config/pcf/qos_references/qos_references.yaml: the PCF takes a session's QoS from the entry of
+# the profile's name, so every profile needs one, with the same 5QI and rates. scripts/configure.sh checks the
+# names. A GBR 5QI needs all four rates.
+tep:
+  # A UE served by another PLMN is roaming
+  home-plmns:
+    - "${MCC}${MNC}"
+  quality-profiles:
+    - name: QOS_1
+      fiveQi: 1
+      description: GBR flow with 5QI 1
+      status: ACTIVE
+      maxUpstreamRate: { value: 40, unit: Mbps }
+      maxDownstreamRate: { value: 40, unit: Mbps }
+      targetMinUpstreamRate: { value: 10, unit: Mbps }
+      targetMinDownstreamRate: { value: 10, unit: Mbps }
+      priority: 40
+      preemptionCapability: NOT_PREEMPT
+      preemptionVulnerability: PREEMPTABLE
+    - name: QOS_2
+      fiveQi: 2
+      description: GBR flow with 5QI 2
+      status: ACTIVE
+      maxUpstreamRate: { value: 40, unit: Mbps }
+      maxDownstreamRate: { value: 40, unit: Mbps }
+      targetMinUpstreamRate: { value: 10, unit: Mbps }
+      targetMinDownstreamRate: { value: 10, unit: Mbps }
+      priority: 40
+      preemptionCapability: NOT_PREEMPT
+      preemptionVulnerability: PREEMPTABLE
+    - name: QOS_3
+      fiveQi: 3
+      description: GBR flow with 5QI 3
+      status: ACTIVE
+      maxUpstreamRate: { value: 40, unit: Mbps }
+      maxDownstreamRate: { value: 40, unit: Mbps }
+      targetMinUpstreamRate: { value: 10, unit: Mbps }
+      targetMinDownstreamRate: { value: 10, unit: Mbps }
+      priority: 40
+      preemptionCapability: NOT_PREEMPT
+      preemptionVulnerability: PREEMPTABLE
+    - name: QOS_4
+      fiveQi: 4
+      description: GBR flow with 5QI 4
+      status: ACTIVE
+      maxUpstreamRate: { value: 40, unit: Mbps }
+      maxDownstreamRate: { value: 40, unit: Mbps }
+      targetMinUpstreamRate: { value: 10, unit: Mbps }
+      targetMinDownstreamRate: { value: 10, unit: Mbps }
+      priority: 40
+      preemptionCapability: NOT_PREEMPT
+      preemptionVulnerability: PREEMPTABLE
+    - name: QOS_5
+      fiveQi: 5
+      description: Non-GBR flow with 5QI 5
+      status: ACTIVE
+      priority: 40
+      preemptionCapability: NOT_PREEMPT
+      preemptionVulnerability: PREEMPTABLE
+    - name: QOS_6
+      fiveQi: 6
+      description: Non-GBR flow with 5QI 6
+      status: ACTIVE
+      priority: 40
+      preemptionCapability: NOT_PREEMPT
+      preemptionVulnerability: PREEMPTABLE
+    - name: QOS_7
+      fiveQi: 7
+      description: Non-GBR flow with 5QI 7
+      status: ACTIVE
+      priority: 40
+      preemptionCapability: NOT_PREEMPT
+      preemptionVulnerability: PREEMPTABLE
+    - name: QOS_8
+      fiveQi: 8
+      description: Non-GBR flow with 5QI 8
+      status: ACTIVE
+      priority: 40
+      preemptionCapability: NOT_PREEMPT
+      preemptionVulnerability: PREEMPTABLE
+    - name: QOS_69
+      fiveQi: 69
+      description: Non-GBR flow with 5QI 69
+      status: ACTIVE
+      priority: 40
+      preemptionCapability: NOT_PREEMPT
+      preemptionVulnerability: PREEMPTABLE

@@ -1,0 +1,7 @@
+# Site settings: copy .env.example
+.env
+# Rendered by scripts/configure.sh from templates/
+/config/config.yaml
+/config/oai-em.yaml
+*.tmp
+.vscode/

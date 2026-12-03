@@ -1,0 +1,340 @@
+# oai-core-camara: the OpenAirInterface 5G core for a real gNB, with the TEP exposure API (oai-em) and CAMARA APIs on
+# top. Site values (PLMN, TAC, N2/N3 addresses, published ports, database passwords) come from .env: see .env.example
+# and scripts/configure.sh, which also renders config/config.yaml and config/oai-em.yaml from templates/.
+#
+# Written by P-NET (2026) after docker-compose/docker-compose-basic-nrf-qos.yaml of oai-cn5g-fed
+# (https://github.com/openairinterface/oai-cn5g-fed, MIT): the same NFs and addresses, without the test RAN, AF and
+# external DN; the UPF is the simple switch on the host's network; oai-em, CAMARA API and Swagger UI services added.
+# See NOTICE.
+#
+# Images: OAI's develop builds, pinned by digest. Release v2.2.2 lacks PCF and SMF fixes that Quality-On-Demand
+# needs (README.md, "Image versions"). Override any of them in .env.
+
+services:
+  mysql:
+    container_name: mysql
+    image: ${MYSQL_IMAGE:-mysql:8.4}
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: oai_db
+      MYSQL_USER: oai
+      MYSQL_PASSWORD: ${DB_PASSWORD:?run scripts/configure.sh}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?run scripts/configure.sh}
+    volumes:
+      # Read once, when the dbdata volume is empty: the tables of oai_db, without subscribers
+      - ./config/mysql/oai_db.sql:/docker-entrypoint-initdb.d/oai_db.sql:ro
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      # Over TCP: MySQL's first start runs the init script with networking off, so this passes only after it
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uoai -p\"$$MYSQL_PASSWORD\" -D oai_db -e 'SELECT 1 FROM AuthenticationSubscription LIMIT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    networks:
+      core:
+        ipv4_address: 192.168.70.131
+
+  oai-nrf:
+    container_name: oai-nrf
+    image: ${OAI_NRF_IMAGE:-oaisoftwarealliance/oai-nrf:develop@sha256:3d96922a9f68a365d37b2a154532d627c0ec1c8c00eab19402e72142a6118270}
+    restart: unless-stopped
+    volumes:
+      - ./config/config.yaml:/openair-nrf/etc/config.yaml:ro
+    networks:
+      core:
+        ipv4_address: 192.168.70.130
+
+  oai-udr:
+    container_name: oai-udr
+    image: ${OAI_UDR_IMAGE:-oaisoftwarealliance/oai-udr:develop@sha256:a18331f53ca3a24707212d075e48b0ce3e85b7eb71ff0678c6df2eea49365f6a}
+    restart: unless-stopped
+    volumes:
+      - ./config/config.yaml:/openair-udr/etc/config.yaml:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+      oai-nrf:
+        condition: service_started
+    networks:
+      core:
+        ipv4_address: 192.168.70.136
+
+  oai-udm:
+    container_name: oai-udm
+    image: ${OAI_UDM_IMAGE:-oaisoftwarealliance/oai-udm:develop@sha256:ea0741e472ee51bf4d931e0f3047ff27acbbc315efe83adaf53a0ebf5c454643}
+    restart: unless-stopped
+    volumes:
+      - ./config/config.yaml:/openair-udm/etc/config.yaml:ro
+    depends_on:
+      - oai-udr
+    networks:
+      core:
+        ipv4_address: 192.168.70.137
+
+  oai-ausf:
+    container_name: oai-ausf
+    image: ${OAI_AUSF_IMAGE:-oaisoftwarealliance/oai-ausf:develop@sha256:6d2641e1dabaf072d2a6b6cb3e0e09e231947d890708b0c612e1100be0616733}
+    restart: unless-stopped
+    volumes:
+      - ./config/config.yaml:/openair-ausf/etc/config.yaml:ro
+    depends_on:
+      - oai-udm
+    networks:
+      core:
+        ipv4_address: 192.168.70.138
+
+  oai-amf:
+    container_name: oai-amf
+    image: ${OAI_AMF_IMAGE:-oaisoftwarealliance/oai-amf:develop@sha256:0b3ac7e1bd2556623fa39e227150a2bc5dac9c7e38e830cc18cf6b1c400d380f}
+    restart: unless-stopped
+    volumes:
+      - ./config/config.yaml:/openair-amf/etc/config.yaml:ro
+    ports:
+      - "${N2_IP:?run scripts/configure.sh}:38412:38412/sctp" # N2 (NGAP) from the gNB
+    depends_on:
+      - oai-ausf
+    networks:
+      core:
+        ipv4_address: 192.168.70.132
+
+  oai-smf:
+    container_name: oai-smf
+    image: ${OAI_SMF_IMAGE:-oaisoftwarealliance/oai-smf:develop@sha256:9582b435a888534a2160874889d0742fe4cf0fd8c68fe7b7f33fe70a4d257789}
+    restart: unless-stopped
+    volumes:
+      - ./config/config.yaml:/openair-smf/etc/config.yaml:ro
+    depends_on:
+      - oai-nrf
+    extra_hosts:
+      # The UPF, on the host's side of the core network
+      - "oai-upf:192.168.70.129"
+    networks:
+      core:
+        ipv4_address: 192.168.70.133
+
+  oai-pcf:
+    container_name: oai-pcf
+    image: ${OAI_PCF_IMAGE:-oaisoftwarealliance/oai-pcf:develop@sha256:bd2ccd7c078eecb0fc41ba6ecdeb982b89b85f0fefffa0295b3cedba6313428d}
+    restart: unless-stopped
+    volumes:
+      - ./config/config.yaml:/openair-pcf/etc/config.yaml:ro
+      # Policy decisions, PCC rules, QoS data and the quality profiles' qos_references
+      - ./config/pcf:/openair-pcf/policies:ro
+    depends_on:
+      - oai-nrf
+    networks:
+      core:
+        ipv4_address: 192.168.70.139
+
+  # The simple-switch UPF in the host's network namespace: it opens its N3 socket on the VM's own interface (N3_IF),
+  # the address the SMF gives the gNB, and sends UE traffic out of the N6 interface with its address (SNAT). It
+  # creates tun0 for the UE pool. SBI and N4 are on the host's side of the core network, 192.168.70.129.
+  oai-upf:
+    container_name: oai-upf
+    image: ${OAI_UPF_IMAGE:-oaisoftwarealliance/oai-upf:develop@sha256:8e17b4cfb9cf686b7d6b768083439ccd71b3a84911ab5edd241814548c25bfc8}
+    restart: unless-stopped
+    network_mode: host
+    privileged: true
+    volumes:
+      - ./config/config.yaml:/openair-upf/etc/config.yaml:ro
+    environment:
+      UE_POOL: ${UE_POOL}
+    extra_hosts:
+      - "oai-nrf:192.168.70.130"
+      - "oai-smf:192.168.70.133"
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        # Host-wide rules, so make them once: the UPF adds a SNAT rule for the UE pool at every start, and Docker's
+        # FORWARD policy (DROP) would stop UE traffic between tun0 and N6.
+        iptables -t nat -S POSTROUTING | grep -E -- "-s $$UE_POOL .*-j SNAT" | sed 's/^-A /-D /' \
+          | while read -r rule; do iptables -t nat $$rule; done
+        iptables -C FORWARD -i tun0 -j ACCEPT 2>/dev/null || iptables -I FORWARD -i tun0 -j ACCEPT
+        iptables -C FORWARD -o tun0 -j ACCEPT 2>/dev/null || iptables -I FORWARD -o tun0 -j ACCEPT
+        exec sh /openair-upf/bin/entrypoint.sh /openair-upf/bin/oai_upf -c /openair-upf/etc/config.yaml -o
+    depends_on:
+      - oai-nrf
+      - oai-smf
+
+  # oai-em: the TEP API (/tep-api/v1) from p-NET-Emerging-Networks-Verticals/oai-em. It writes subscribers into the
+  # UDR's tables in oai_db, keeps its own in the schema tep, takes UEs' status and location from the AMF's and SMF's
+  # events, and creates AS sessions with QoS on the PCF. No authentication, and it returns K/OPc in plain text:
+  # publish it only where you trust everyone (API_BIND_IP).
+  oai-em:
+    container_name: oai-em
+    image: ${OAI_EM_IMAGE:-pnetrepo/oai-em:v1.0.0}
+    restart: unless-stopped
+    environment:
+      MYSQL_URI: jdbc:mysql://mysql:3306/oai_db
+      # Root: oai-em creates its own schema, tep, beside oai_db
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${DB_ROOT_PASSWORD}
+      AMF_URL: http://192.168.70.132:8080
+      SMF_URL: http://192.168.70.133:8080
+      PCF_BASE_URL: http://192.168.70.139:8080/npcf-policyauthorization/v1
+      # Where the AMF and SMF post their events: this container's fixed address
+      NOTIFY_BASE_URL: http://192.168.70.150:8080
+      OAI_HTTP_VERSION: "2"
+      SERVING_PLMN_IDS: "${MCC}${MNC}"
+      # Fixed, so its subscriptions are recognisable in the NFs' logs across restarts
+      NF_INSTANCE_ID: 6f0e3c5a-3b8e-4c47-9b1e-0a1e2d3c4b5a
+      # Check the AMF and SMF often, to subscribe again soon after one restarts
+      NF_WATCH_INTERVAL: 2s
+      # Home PLMN and quality profiles
+      SPRING_CONFIG_IMPORT: file:/config/oai-em.yaml
+      LOG_FORMAT: "" # plain-text logs; remove for ECS JSON
+    volumes:
+      - ./config/oai-em.yaml:/config/oai-em.yaml:ro
+    ports:
+      - "${API_BIND_IP:-0.0.0.0}:8080:8080" # TEP API + Swagger UI
+    healthcheck:
+      # Ready = the database answers and every AMF and SMF event subscription is in place. The image has no curl.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+    depends_on:
+      mysql:
+        condition: service_healthy
+      # A restarted AMF or SMF has forgotten oai-em's subscriptions: docker compose restarts oai-em with them
+      oai-amf:
+        condition: service_started
+        restart: true
+      oai-smf:
+        condition: service_started
+        restart: true
+      oai-pcf:
+        condition: service_started
+    networks:
+      core:
+        ipv4_address: 192.168.70.150
+
+  # CAMARA APIs from p-NET-Emerging-Networks-Verticals/camara-tep, backed by oai-em's TEP API. Only the APIs whose TEP
+  # calls oai-em implements: deviceswap and simswap (/subscriber/swaps) get 501 from it.
+  # AUTH_ENABLED=false (no OAuth2): anyone who reaches these ports can query any subscriber.
+  # All of them through one Swagger UI on :9090 (camara-swagger-ui below); each also on its own port with its own UI.
+  camara-reachability:
+    container_name: camara-reachability
+    image: pnetrepo/reachability:${CAMARA_REACHABILITY_TAG:-v1.0.0}
+    restart: unless-stopped
+    environment: &camara-env
+      TEP_BASE_URL: http://oai-em:8080/tep-api/v1
+      SERVER_PORT: "8080"
+      MANAGEMENT_PORT: "8081"
+      AUTH_ENABLED: "false"
+      LOG_FORMAT: "" # plain-text logs; remove for ECS JSON
+    networks:
+      - core
+    ports:
+      - "${API_BIND_IP:-0.0.0.0}:9091:8080" # Device Reachability Status v1.1.0
+    depends_on:
+      - oai-em
+
+  camara-roaming:
+    container_name: camara-roaming
+    image: pnetrepo/roaming:${CAMARA_ROAMING_TAG:-v1.0.0}
+    restart: unless-stopped
+    environment: *camara-env
+    networks:
+      - core
+    ports:
+      - "${API_BIND_IP:-0.0.0.0}:9092:8080" # Device Roaming Status v1.1.0
+    depends_on:
+      - oai-em
+
+  camara-locationverification:
+    container_name: camara-locationverification
+    image: pnetrepo/locationverification:${CAMARA_LOCATIONVERIFICATION_TAG:-v1.0.0}
+    restart: unless-stopped
+    environment: *camara-env
+    networks:
+      - core
+    ports:
+      - "${API_BIND_IP:-0.0.0.0}:9093:8080" # Device Location Verification v3.0.0
+    depends_on:
+      - oai-em
+
+  camara-qosprofiles:
+    container_name: camara-qosprofiles
+    image: pnetrepo/qosprofiles:${CAMARA_QOSPROFILES_TAG:-v1.0.0}
+    restart: unless-stopped
+    environment: *camara-env
+    networks:
+      - core
+    ports:
+      - "${API_BIND_IP:-0.0.0.0}:9094:8080" # QoS Profiles v1.1.0
+    depends_on:
+      - oai-em
+
+  camara-qualityondemand:
+    container_name: camara-qualityondemand
+    image: pnetrepo/qualityondemand:${CAMARA_QUALITYONDEMAND_TAG:-v1.0.1}
+    restart: unless-stopped
+    environment:
+      <<: *camara-env
+      REDIS_HOST: camara-redis
+      # Where oai-em reports a session the network ended (it appends /notifications)
+      QOD_NOTIFICATION_DESTINATION: http://camara-qualityondemand:8080/tep-notifications
+      # The API's public root: the source of the CloudEvents sent to a session's sink
+      QOD_API_ROOT: http://${API_HOST:-localhost}:9090
+    networks:
+      - core
+    ports:
+      - "${API_BIND_IP:-0.0.0.0}:9095:8080" # Quality-On-Demand v1.1.0
+    depends_on:
+      - oai-em
+      - camara-redis
+
+  # Quality-On-Demand keeps its sessions here; appendonly so they survive a restart
+  camara-redis:
+    container_name: camara-redis
+    image: ${CAMARA_REDIS_IMAGE:-redis:7.4-alpine}
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - qoddata:/data
+    networks:
+      - core
+
+  # One Swagger UI for all the CAMARA APIs, as the camara Helm chart deploys it: the UI at /, and every API's
+  # spec and paths proxied through the same address, so "Try it out" works from it. Config in camara/swagger-ui.
+  camara-swagger-ui:
+    container_name: camara-swagger-ui
+    image: swaggerapi/swagger-ui:${CAMARA_SWAGGER_UI_TAG:-v5.33.3}
+    restart: unless-stopped
+    # nginx directly: the image's entrypoint would rewrite swagger-initializer.js
+    command: ["nginx", "-g", "daemon off;"]
+    volumes:
+      - ./camara/swagger-ui/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./camara/swagger-ui/camara-proxy.conf:/etc/nginx/camara-proxy.conf:ro
+      - ./camara/swagger-ui/swagger-initializer.js:/usr/share/nginx/html/swagger-initializer.js:ro
+    networks:
+      - core
+    ports:
+      - "${API_BIND_IP:-0.0.0.0}:9090:8080" # all CAMARA APIs + one Swagger UI
+    depends_on:
+      - camara-reachability
+      - camara-roaming
+      - camara-locationverification
+      - camara-qosprofiles
+      - camara-qualityondemand
+
+networks:
+  core:
+    name: oai-core
+    ipam:
+      config:
+        - subnet: 192.168.70.128/26
+          # The host's side, where the UPF's SBI and N4 listen
+          gateway: 192.168.70.129
+          # Containers without a fixed address take one from here, never one of the NFs'
+          ip_range: 192.168.70.160/27
+    driver_opts:
+      # The bridge's name on the host: the UPF's interface_name for SBI and N4
+      com.docker.network.bridge.name: oai-core
+
+volumes:
+  dbdata:
+  qoddata:

@@ -1,0 +1,60 @@
+oai-core-camara
+Copyright 2026 P-NET New Generation Emerging Networks & Verticals Private Company
+
+This product includes software developed by
+P-NET New Generation Emerging Networks & Verticals Private Company (https://p-net.gr/).
+
+--------------------------------------------------------------------------------
+OpenAirInterface 5G Core Network (oai-cn5g-fed)
+
+Parts of this product are derived from oai-cn5g-fed (https://github.com/openairinterface/oai-cn5g-fed),
+develop branch (November 2026), Copyright of OpenAirInterface Core Network Authors. Its configuration and
+database files are licensed under the Collaborative Standards Software License v1.0 (see LICENSES/CSSL-v1.0.txt),
+its docker-compose files under the MIT License.
+
+Files derived from it, each marked with a notice of the changes made, and keeping its license:
+  templates/config.yaml   from ci-scripts/charts/oai-5g-basic/config.yaml and docker-compose/conf/
+                          basic_nrf_config_qos.yaml (CSSL v1.0): site values turned into variables rendered by
+                          scripts/configure.sh; one slice and one DNN; the UPF on the host's network; the SMF taking
+                          PCC rules from the PCF, with QERs; the simple-switch UPF enforcing them; PCF policy paths
+  config/pcf/policy_decisions, pcc_rules, qos_data
+                          from docker-compose/policies/qos/ (CSSL v1.0): only the default decision, its PCC rule and
+                          its QoS data kept
+  config/pcf/qos_references
+                          after docker-compose/policies/qos_references/oai_qos_references.yaml (CSSL v1.0): its
+                          format, with this repository's quality profiles in place of the samples
+  config/mysql/oai_db.sql from docker-compose/database/oai_db-basic.sql (CSSL v1.0): the sample subscribers,
+                          phpMyAdmin header and session settings removed
+  docker-compose.yaml     after docker-compose/docker-compose-basic-nrf-qos.yaml (MIT): the same network functions
+                          and addresses, without the test RAN, AF and external DN; the UPF on the host's network;
+                          oai-em, CAMARA API and Swagger UI services added
+All other files of oai-cn5g-fed were not used.
+
+--------------------------------------------------------------------------------
+free5gc-core-camara
+
+The layout, scripts and documentation follow free5gc-core-camara
+(https://github.com/p-NET-Emerging-Networks-Verticals/free5gc-core-camara), Copyright 2026 P-NET New Generation
+Emerging Networks & Verticals Private Company, licensed under the Apache License, Version 2.0. scripts/n6.sh and
+scripts/prepare-host.sh are modified from it, each marked with a notice of the changes made.
+
+--------------------------------------------------------------------------------
+camara-tep
+
+camara/swagger-ui/ is adapted from charts/camara/templates/swagger-ui.yaml of camara-tep
+(https://github.com/p-NET-Emerging-Networks-Verticals/camara-tep), Copyright 2026 P-NET New
+Generation Emerging Networks & Verticals Private Company, licensed under the Apache License,
+Version 2.0.
+
+--------------------------------------------------------------------------------
+Container images
+
+docker-compose.yaml runs container images that this repository does not contain or distribute.
+They are pulled from their registries at deployment and are under their own licenses:
+  oaisoftwarealliance/oai-*    OpenAirInterface 5G Core Network (https://openairinterface.org/), CSSL v1.0
+  mysql:8.4                    MySQL Community Server, GPLv2 with the Universal FOSS Exception
+  pnetrepo/oai-em              P-NET, TEP API for OAI CN5G, Apache-2.0
+  pnetrepo/reachability, pnetrepo/roaming, pnetrepo/locationverification, pnetrepo/qosprofiles,
+  pnetrepo/qualityondemand     P-NET, camara-tep, Apache-2.0
+  redis:7.4-alpine             Redis, BSD-3-Clause
+  swaggerapi/swagger-ui        SmartBear, Apache-2.0

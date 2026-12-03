@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: LicenseRef-CSSL-1.0
+#
+# The PCC rule of the default policy decision: all of the UE's traffic, best effort.
+#
+# Modified by P-NET (2026) from docker-compose/policies/qos/pcc_rules/pcc_rules.yaml of oai-cn5g-fed
+# (https://github.com/openairinterface/oai-cn5g-fed, CSSL v1.0): only the 5QI 9 rule kept. See NOTICE.
+
+non-gbr-rule-5qi-9:
+  flowInfos:
+    - flowDescription: permit out ip from any to assigned
+      packetFilterUsage: true
+  precedence: 24
+  refQosData:
+    - non-gbr-qos-5qi-9

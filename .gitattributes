@@ -1,0 +1,2 @@
+# Everything here runs or is mounted on Linux: LF everywhere, whatever the checkout's platform
+* text=auto eol=lf

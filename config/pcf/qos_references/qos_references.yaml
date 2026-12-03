@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: LicenseRef-CSSL-1.0
+#
+# The QoS of each quality profile, by its name (TS 29.513 clause 7.3.3). An AS session with QoS names one in its
+# qosReference, and the PCF takes the 5QI, ARP and bit rates from here; oai-em sends none itself.
+#
+# KEEP IN STEP with the quality profiles in templates/oai-em.yaml: the same names, 5QIs and rates. scripts/configure.sh
+# checks the names. Use standardized 5QIs only (TS 23.501 table 5.7.4-1): for any other, the PCF sends QoS
+# characteristics the SMF doesn't apply.
+#
+# The UPF polices maxbrUl/maxbrDl. gbrUl/gbrDl reach the gNB, which decides whether it can guarantee them.
+#
+# Field names are QosData's (TS 29.512 clause 5.6.2.8); the format is that of docker-compose/policies/qos_references/
+# oai_qos_references.yaml of oai-cn5g-fed (https://github.com/openairinterface/oai-cn5g-fed, CSSL v1.0), from which
+# this file is modified by P-NET (2026): the sample references replaced with this repository's profiles. See NOTICE.
+
+# ---- GBR: guaranteed 10 Mbps each way, at most 40 Mbps ----
+QOS_1:
+  5qi: 1
+  maxbrUl: "40 Mbps"
+  maxbrDl: "40 Mbps"
+  gbrUl: "10 Mbps"
+  gbrDl: "10 Mbps"
+  arp: &arp
+    priorityLevel: 8
+    preemptCap: "NOT_PREEMPT"
+    preemptVuln: "PREEMPTABLE"
+  qnc: false
+  averWindow: 2000
+
+QOS_2:
+  5qi: 2
+  maxbrUl: "40 Mbps"
+  maxbrDl: "40 Mbps"
+  gbrUl: "10 Mbps"
+  gbrDl: "10 Mbps"
+  arp: *arp
+  qnc: false
+  averWindow: 2000
+
+QOS_3:
+  5qi: 3
+  maxbrUl: "40 Mbps"
+  maxbrDl: "40 Mbps"
+  gbrUl: "10 Mbps"
+  gbrDl: "10 Mbps"
+  arp: *arp
+  qnc: false
+  averWindow: 2000
+
+QOS_4:
+  5qi: 4
+  maxbrUl: "40 Mbps"
+  maxbrDl: "40 Mbps"
+  gbrUl: "10 Mbps"
+  gbrDl: "10 Mbps"
+  arp: *arp
+  qnc: false
+  averWindow: 2000
+
+# ---- Non-GBR: a 5QI and its priority, no bit rates ----
+QOS_5:
+  5qi: 5
+  arp: *arp
+  qnc: false
+
+QOS_6:
+  5qi: 6
+  arp: *arp
+  qnc: false
+
+QOS_7:
+  5qi: 7
+  arp: *arp
+  qnc: false
+
+QOS_8:
+  5qi: 8
+  arp: *arp
+  qnc: false
+
+QOS_69:
+  5qi: 69
+  arp: *arp
+  qnc: false
