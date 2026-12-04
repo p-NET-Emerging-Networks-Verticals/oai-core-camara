@@ -14,10 +14,10 @@ tep:
       fiveQi: 1
       description: GBR flow with 5QI 1
       status: ACTIVE
-      maxUpstreamRate: { value: 40, unit: Mbps }
-      maxDownstreamRate: { value: 40, unit: Mbps }
-      targetMinUpstreamRate: { value: 10, unit: Mbps }
-      targetMinDownstreamRate: { value: 10, unit: Mbps }
+      maxUpstreamRate: { value: 3, unit: Mbps }
+      maxDownstreamRate: { value: 3, unit: Mbps }
+      targetMinUpstreamRate: { value: 2, unit: Mbps }
+      targetMinDownstreamRate: { value: 2, unit: Mbps }
       priority: 40
       preemptionCapability: NOT_PREEMPT
       preemptionVulnerability: PREEMPTABLE
@@ -47,10 +47,10 @@ tep:
       fiveQi: 4
       description: GBR flow with 5QI 4
       status: ACTIVE
-      maxUpstreamRate: { value: 40, unit: Mbps }
-      maxDownstreamRate: { value: 40, unit: Mbps }
-      targetMinUpstreamRate: { value: 10, unit: Mbps }
-      targetMinDownstreamRate: { value: 10, unit: Mbps }
+      maxUpstreamRate: { value: 4, unit: Mbps }
+      maxDownstreamRate: { value: 4, unit: Mbps }
+      targetMinUpstreamRate: { value: 2, unit: Mbps }
+      targetMinDownstreamRate: { value: 2, unit: Mbps }
       priority: 40
       preemptionCapability: NOT_PREEMPT
       preemptionVulnerability: PREEMPTABLE

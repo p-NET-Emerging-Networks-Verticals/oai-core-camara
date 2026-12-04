@@ -15,7 +15,7 @@
 # oai_qos_references.yaml of oai-cn5g-fed (https://github.com/openairinterface/oai-cn5g-fed, CSSL v1.0), from which
 # this file is modified by P-NET (2026): the sample references replaced with this repository's profiles. See NOTICE.
 
-# ---- GBR: guaranteed 10 Mbps each way, at most 40 Mbps ----
+# ---- GBR: a guaranteed and a maximum bit rate each way ----
 QOS_1:
   5qi: 1
   maxbrUl: "3 Mbps"

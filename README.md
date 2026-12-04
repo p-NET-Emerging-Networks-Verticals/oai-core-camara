@@ -256,7 +256,7 @@ Notes:
   - **What is enforced:** the UPF polices each flow's maximum bit rate. The guaranteed rate reaches the gNB, which decides whether it can honour it.
   - **False success:** a session can be `AVAILABLE` while the core refused the flow, since OAI reports nothing back in that case. `docker logs oai-smf` then shows it.
   - **End of session:** the session ends when its duration runs out, when it is deleted, or when the UE's data session ends.
-- **Quality profiles** are `QOS_1` to `QOS_4` (GBR, 5QI 1–4: 10 Mbps guaranteed, 40 Mbps at most each way) and `QOS_5` to `QOS_8` and `QOS_69` (non-GBR, by 5QI). See [Changing the quality profiles](#changing-the-quality-profiles).
+- **Quality profiles** are `QOS_1` to `QOS_4` (GBR, 5QI 1–4; guaranteed and maximum rate each way: `QOS_1` 2 and 3 Mbps, `QOS_2` and `QOS_3` 10 and 40 Mbps, `QOS_4` 2 and 4 Mbps) and `QOS_5` to `QOS_8` and `QOS_69` (non-GBR, by 5QI). See [Changing the quality profiles](#changing-the-quality-profiles).
 - **SIM Swap and Device Swap aren't included.** OAI's AMF never exposes a device's IMEI, so oai-em answers `/subscriber/swaps` with 501.
 - **No access tokens.** The APIs run with `AUTH_ENABLED=false`. camara-tep supports OAuth2 with Keycloak: see its README to turn it on.
 
