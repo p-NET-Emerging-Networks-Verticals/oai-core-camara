@@ -104,6 +104,8 @@ database:
 ############## AMF
 amf:
   amf_name: "OAI-AMF"
+  # The DNN of a PDU session request that names none (many phones don't); OAI's default is "default"
+  default_dnn: "${DNN}"
   support_features_options:
     enable_simple_scenario: no
     enable_nssf: no

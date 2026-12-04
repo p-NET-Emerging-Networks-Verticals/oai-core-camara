@@ -7,6 +7,8 @@
 # checks the names. Use standardized 5QIs only (TS 23.501 table 5.7.4-1): for any other, the PCF sends QoS
 # characteristics the SMF doesn't apply.
 #
+# No YAML anchors or aliases (&x, *x): the PCF re-reads each entry as JSON and exits on them.
+#
 # The UPF polices maxbrUl/maxbrDl. gbrUl/gbrDl reach the gNB, which decides whether it can guarantee them.
 #
 # Field names are QosData's (TS 29.512 clause 5.6.2.8); the format is that of docker-compose/policies/qos_references/
@@ -16,12 +18,12 @@
 # ---- GBR: guaranteed 10 Mbps each way, at most 40 Mbps ----
 QOS_1:
   5qi: 1
-  maxbrUl: "40 Mbps"
-  maxbrDl: "40 Mbps"
-  gbrUl: "10 Mbps"
-  gbrDl: "10 Mbps"
-  arp: &arp
-    priorityLevel: 8
+  maxbrUl: "3 Mbps"
+  maxbrDl: "3 Mbps"
+  gbrUl: "2 Mbps"
+  gbrDl: "2 Mbps"
+  arp:
+    priorityLevel: 1
     preemptCap: "NOT_PREEMPT"
     preemptVuln: "PREEMPTABLE"
   qnc: false
@@ -33,7 +35,10 @@ QOS_2:
   maxbrDl: "40 Mbps"
   gbrUl: "10 Mbps"
   gbrDl: "10 Mbps"
-  arp: *arp
+  arp:
+    priorityLevel: 8
+    preemptCap: "NOT_PREEMPT"
+    preemptVuln: "PREEMPTABLE"
   qnc: false
   averWindow: 2000
 
@@ -43,42 +48,63 @@ QOS_3:
   maxbrDl: "40 Mbps"
   gbrUl: "10 Mbps"
   gbrDl: "10 Mbps"
-  arp: *arp
+  arp:
+    priorityLevel: 8
+    preemptCap: "NOT_PREEMPT"
+    preemptVuln: "PREEMPTABLE"
   qnc: false
   averWindow: 2000
 
 QOS_4:
   5qi: 4
-  maxbrUl: "40 Mbps"
-  maxbrDl: "40 Mbps"
-  gbrUl: "10 Mbps"
-  gbrDl: "10 Mbps"
-  arp: *arp
+  maxbrUl: "4 Mbps"
+  maxbrDl: "4 Mbps"
+  gbrUl: "2 Mbps"
+  gbrDl: "2 Mbps"
+  arp:
+    priorityLevel: 8
+    preemptCap: "NOT_PREEMPT"
+    preemptVuln: "PREEMPTABLE"
   qnc: false
   averWindow: 2000
 
 # ---- Non-GBR: a 5QI and its priority, no bit rates ----
 QOS_5:
   5qi: 5
-  arp: *arp
+  arp:
+    priorityLevel: 8
+    preemptCap: "NOT_PREEMPT"
+    preemptVuln: "PREEMPTABLE"
   qnc: false
 
 QOS_6:
   5qi: 6
-  arp: *arp
+  arp:
+    priorityLevel: 8
+    preemptCap: "NOT_PREEMPT"
+    preemptVuln: "PREEMPTABLE"
   qnc: false
 
 QOS_7:
   5qi: 7
-  arp: *arp
+  arp:
+    priorityLevel: 8
+    preemptCap: "NOT_PREEMPT"
+    preemptVuln: "PREEMPTABLE"
   qnc: false
 
 QOS_8:
   5qi: 8
-  arp: *arp
+  arp:
+    priorityLevel: 8
+    preemptCap: "NOT_PREEMPT"
+    preemptVuln: "PREEMPTABLE"
   qnc: false
 
 QOS_69:
   5qi: 69
-  arp: *arp
+  arp:
+    priorityLevel: 8
+    preemptCap: "NOT_PREEMPT"
+    preemptVuln: "PREEMPTABLE"
   qnc: false

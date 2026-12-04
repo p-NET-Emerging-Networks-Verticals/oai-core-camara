@@ -9,6 +9,6 @@ non-gbr-rule-5qi-9:
   flowInfos:
     - flowDescription: permit out ip from any to assigned
       packetFilterUsage: true
-  precedence: 24
+  precedence: 65000
   refQosData:
     - non-gbr-qos-5qi-9
